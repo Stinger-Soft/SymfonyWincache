@@ -4,7 +4,6 @@ namespace StingerSoft\SymfonyWincache;
 
 use Psr\Log\NullLogger;
 use StingerSoft\SymfonyWincache\Adapter\WincacheAdapter;
-use Symfony\Component\Cache\Tests\Adapter\AdapterTestCase;
 
 /**
  * Taken from https://github.com/symfony/cache/blob/master/Tests/Adapter/ApcuAdapterTest.php
@@ -32,7 +31,7 @@ class WincacheAdapterTest extends AdapterTestCase {
 		return new WincacheAdapter(str_replace('\\', '.', __CLASS__), $defaultLifetime);
 	}
 
-	public function testUnserializable() {
+	public function testUnserializable(): void {
 		$pool = $this->createCachePool();
 		$item = $pool->getItem('foo');
 		$item->set(function() {
@@ -42,7 +41,7 @@ class WincacheAdapterTest extends AdapterTestCase {
 		$this->assertFalse($item->isHit());
 	}
 
-	public function testVersion() {
+	public function testVersion(): void {
 		$namespace = str_replace('\\', '.', \get_class($this));
 		$pool1 = new WincacheAdapter($namespace, 0, 'p1');
 		$item = $pool1->getItem('foo');
@@ -61,7 +60,7 @@ class WincacheAdapterTest extends AdapterTestCase {
 		$this->assertNull($item->get());
 	}
 
-	public function testNamespace() {
+	public function testNamespace(): void {
 		$namespace = str_replace('\\', '.', \get_class($this));
 		$pool1 = new WincacheAdapter($namespace . '_1', 0, 'p1');
 		$item = $pool1->getItem('foo');
@@ -80,7 +79,7 @@ class WincacheAdapterTest extends AdapterTestCase {
 		$this->assertSame('bar', $item->get());
 	}
 
-	public function testWithCliSapi() {
+	public function testWithCliSapi(): void {
 		try {
 			// disable PHPUnit error handler to mimic a production environment
 			$isCalled = false;

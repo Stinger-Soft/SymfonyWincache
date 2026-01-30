@@ -13,19 +13,13 @@
     </php>
 
     <testsuites>
-        <testsuite name="Symfony Cache Component Test Suite">
-            <directory>./Tests/</directory>
+        <testsuite name="UnitTests">
+            <directory suffix="Test.php">./tests</directory>
         </testsuite>
     </testsuites>
+    <logging>
+        <junit outputFile="build/logs/junit.xml"/>
+    </logging>
 
-    <filter>
-        <whitelist>
-            <directory>./</directory>
-            <exclude>
-                <directory>./Tests</directory>
-                <directory>./vendor</directory>
-            </exclude>
-        </whitelist>
-    </filter>
 
 </phpunit>
