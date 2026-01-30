@@ -14,7 +14,7 @@
   ],
   "autoload" : {
     "psr-4" : {
-      "StingerSoft\\SymfonyWincache\\" : ""
+      "StingerSoft\\SymfonyWincache\\" : "src/"
     }
   },
   "autoload-dev": {
