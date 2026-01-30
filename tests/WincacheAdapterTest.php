@@ -1,6 +1,6 @@
 <?php
 
-namespace StingerSoft\SymfonyWincache\Tests;
+namespace StingerSoft\SymfonyWincache;
 
 use Psr\Log\NullLogger;
 use StingerSoft\SymfonyWincache\Adapter\WincacheAdapter;

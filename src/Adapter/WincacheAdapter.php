@@ -10,49 +10,49 @@ use Symfony\Component\Cache\Marshaller\MarshallerInterface;
 
 class WincacheAdapter extends AbstractAdapter {
 	/**
-	 * @var MarshallerInterface
+	 * @var MarshallerInterface|null
 	 */
-	private $marshaller;
+	private readonly MarshallerInterface|null $marshaller;
 
 	/**
 	 * @throws CacheException if APCu is not enabled
 	 */
 	public function __construct(string $namespace = '', int $defaultLifetime = 0, string $version = null, MarshallerInterface $marshaller = null) {
-		if(!static::isSupported()) {
+		if (!static::isSupported()) {
 			throw new CacheException('WinCache is not enabled');
 		}
 
 		parent::__construct($namespace, $defaultLifetime);
-		if(null !== $version) {
+		if (null !== $version) {
 			CacheItem::validateKey($version);
-			if(!wincache_ucache_exists($version . '@' . $namespace)) {
+			if (!wincache_ucache_exists($version . '@' . $namespace)) {
 				$this->doClear($namespace);
 				wincache_ucache_add($version . '@' . $namespace, null);
 			}
 		}
 		$this->marshaller = $marshaller ?? new DefaultMarshaller();
-		
+
 	}
 
-	public static function isSupported() {
+	public static function isSupported(): bool {
 		return \function_exists('wincache_ucache_get');
 	}
 
 	/**
 	 * {@inheritdoc}
 	 */
-	protected function doFetch(array $ids) {
+	protected function doFetch(array $ids): array|\Traversable {
 		$unserializeCallbackHandler = ini_set('unserialize_callback_func', __CLASS__ . '::handleUnserializeCallback');
 		try {
 			$values = [];
 
-			foreach(wincache_ucache_get($ids, $ok) ?: [] as $k => $v) {
-				if(null !== $v || $ok) {
-					$values[$k] = $v;
+			foreach (wincache_ucache_get($ids, $ok) ?: [] as $k => $v) {
+				if (null !== $v || $ok) {
+					$values[$k] = null !== $this->marshaller ? $this->marshaller->unmarshall($v) : $v;
 				}
 			}
 			return $values;
-		} catch(\Error $e) {
+		} catch (\Error $e) {
 			throw new \ErrorException($e->getMessage(), $e->getCode(), E_ERROR, $e->getFile(), $e->getLine());
 		} finally {
 			ini_set('unserialize_callback_func', $unserializeCallbackHandler);
@@ -62,25 +62,25 @@ class WincacheAdapter extends AbstractAdapter {
 	/**
 	 * {@inheritdoc}
 	 */
-	protected function doHave($id) {
+	protected function doHave(string $id): bool {
 		return wincache_ucache_exists($id);
 	}
 
 	/**
 	 * {@inheritdoc}
 	 */
-	protected function doClear($namespace) {
-		if(!isset($namespace[0])) {
+	protected function doClear(string $namespace): bool {
+		if (!isset($namespace[0])) {
 			wincache_ucache_clear();
 			return true;
 		}
 		$info = wincache_ucache_info();
-		if($info === false) {
+		if ($info === false) {
 			return false;
 		}
-		foreach($info['ucache_entries'] as $entry) {
-			if(!isset($entry['is_session']) && 0 === strpos($entry['key_name'], $namespace)) {
-				if(!wincache_ucache_delete($entry['key_name'])) {
+		foreach ($info['ucache_entries'] as $entry) {
+			if (!isset($entry['is_session']) && 0 === strpos($entry['key_name'], $namespace)) {
+				if (!wincache_ucache_delete($entry['key_name'])) {
 					return false;
 				}
 			}
@@ -91,8 +91,8 @@ class WincacheAdapter extends AbstractAdapter {
 	/**
 	 * {@inheritdoc}
 	 */
-	protected function doDelete(array $ids) {
-		foreach($ids as $id) {
+	protected function doDelete(array $ids): bool {
+		foreach ($ids as $id) {
 			wincache_ucache_delete($id);
 		}
 		return true;
@@ -101,15 +101,19 @@ class WincacheAdapter extends AbstractAdapter {
 	/**
 	 * {@inheritdoc}
 	 */
-	protected function doSave(array $values, $lifetime) {
+	protected function doSave(array $values, int $lifetime): array|bool {
+		if (null !== $this->marshaller && (!$values = $this->marshaller->marshall($values, $failed))) {
+			return $failed;
+		}
+
 		try {
-			if(false === $failures = wincache_ucache_set($values, null, $lifetime)) {
+			if (false === $failures = wincache_ucache_set($values, null, $lifetime)) {
 				$failures = $values;
 			}
 			return array_keys($failures);
-		} catch(\Throwable $e) {
-			if(1 === \count($values)) {
-				wincache_ucache_delete(key($values));
+		} catch (\Throwable $e) {
+			if (1 === \count($values)) {
+				wincache_ucache_delete(array_key_first($values));
 			}
 			throw $e;
 		}
